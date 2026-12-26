@@ -1,0 +1,8 @@
+{
+  "inventory": {
+    "1001": {"product": "Laptop", "quantity": 15, "price": 999.99},
+    "1002": {"product": "Wireless Mouse", "quantity": 50, "price": 19.99},
+    "1003": {"product": "Monitor", "quantity": 12, "price": 249.99}
+  },
+  "discount_codes": {"fCC2026": 0.10, "WELCOME5": 0.05, "SAVE15": 0.15, "SUMMER20": 0.20}
+}

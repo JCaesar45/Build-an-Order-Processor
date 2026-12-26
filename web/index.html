@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atelier Desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--felt:#12332e;--deep:#0b241f;--bone:#eee9dc;--brass:#c6a15b;--ink:#17201d}
+*{box-sizing:border-box;margin:0}
+body{background:var(--felt);color:var(--bone);font:1rem/1.6 Figtree,system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:4rem 1.25rem}
+h1{font:500 clamp(3rem,9vw,6.5rem)/.95 "Bodoni Moda",Georgia,serif;max-width:11ch}
+h2{font:500 1.7rem "Bodoni Moda",Georgia,serif}
+header p{max-width:45ch;margin-top:1.25rem}
+.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:3rem;margin-top:3.5rem;align-items:start}
+.item{display:grid;grid-template-columns:150px 1fr auto;gap:1.5rem;align-items:center;padding:2rem 0;border-top:1px solid #c6a15b66}
+.art{height:100px;display:grid;place-items:end center}
+.art i{display:block;border:2px solid var(--brass);background:var(--deep);transition:box-shadow .4s}
+.item.on .art i{box-shadow:0 0 40px #c6a15b99}
+.laptop{width:120px;height:74px;border-radius:8px 8px 0 0;border-bottom-width:9px!important}
+.mouse{width:48px;height:76px;border-radius:24px}
+.monitor{width:140px;height:84px;border-radius:4px;margin-bottom:16px;position:relative}
+.monitor:after{content:"";position:absolute;left:45px;top:100%;width:46px;height:14px;border-bottom:3px solid var(--brass)}
+button,input{font:inherit;padding:.65rem 1.1rem;border:1px solid var(--brass);border-radius:2px}
+button{background:var(--brass);color:var(--ink);font-weight:600;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button.small{padding:.1rem .7rem}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+aside{background:var(--bone);color:var(--ink);padding:2rem;position:sticky;top:1rem}
+.line{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.5rem 0;border-bottom:1px dashed #17201d55}
+input{width:100%;background:#fff;color:var(--ink);margin:1rem 0}
+#total{font:500 2.5rem "Bodoni Moda",Georgia,serif;margin:.5rem 0 1rem}
+#buy{width:100%}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.item{grid-template-columns:1fr}aside{position:static}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Your desk, considered.</h1>
+<p>Three pieces for focused work. Build your setup, apply a code and see the exact total before you order.</p>
+</header>
+<div class="layout">
+<section id="shop" aria-label="Products"></section>
+<aside aria-label="Your order">
+<h2>Your order</h2>
+<div id="cart"></div>
+<label for="code">Discount code</label>
+<input id="code" autocomplete="off" placeholder="SAVE15">
+<p id="total"></p>
+<button id="buy">Place order</button>
+<p id="msg" role="status"></p>
+</aside>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let inventory = {
+  1001: { product: "Laptop", quantity: 15, price: 999.99, art: "laptop" },
+  1002: { product: "Wireless Mouse", quantity: 50, price: 19.99, art: "mouse" },
+  1003: { product: "Monitor", quantity: 12, price: 249.99, art: "monitor" }
+};
+const codes = { fCC2026: 10, WELCOME5: 5, SAVE15: 15, SUMMER20: 20 };
+const cart = {};
+let live = false;
+const money = cents => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+function el(tag, text, props = {}) {
+  const node = Object.assign(document.createElement(tag), props);
+  if (text) node.textContent = text;
+  return node;
+}
+
+function quote() {
+  const code = $("code").value.trim();
+  const subtotal = Object.entries(cart).reduce((sum, [id, n]) => sum + Math.round(inventory[id].price * 100) * n, 0);
+  const valid = Object.hasOwn(codes, code);
+  return { code, valid, total: Math.floor((subtotal * (100 - (valid ? codes[code] : 0)) + 50) / 100) };
+}
+
+function change(id, step) {
+  const next = Math.min(Math.max((cart[id] || 0) + step, 0), inventory[id].quantity);
+  next ? (cart[id] = next) : delete cart[id];
+  $("msg").textContent = "";
+  render();
+}
+
+function render() {
+  $("shop").replaceChildren(...Object.entries(inventory).map(([id, p]) => {
+    const row = el("article", "", { className: "item" + (cart[id] ? " on" : "") });
+    const art = el("div", "", { className: "art" });
+    art.append(el("i", "", { className: p.art }));
+    const info = el("div");
+    info.append(el("h2", p.product), el("p", `${money(Math.round(p.price * 100))}, ${p.quantity} in stock`));
+    const add = el("button", "Add", { onclick: () => change(id, 1), disabled: (cart[id] || 0) >= p.quantity, ariaLabel: "Add " + p.product });
+    row.append(art, info, add);
+    return row;
+  }));
+  const lines = Object.entries(cart).map(([id, n]) => {
+    const line = el("div", "", { className: "line" });
+    line.append(el("span", `${n} × ${inventory[id].product}`),
+      el("button", "−", { className: "small", ariaLabel: "Remove one " + inventory[id].product, onclick: () => change(id, -1) }));
+    return line;
+  });
+  $("cart").replaceChildren(...(lines.length ? lines : [el("p", "Add a piece to start your order.")]));
+  const q = quote();
+  $("total").textContent = money(q.total);
+  $("buy").disabled = !lines.length;
+}
+
+async function buy() {
+  const q = quote();
+  if (q.code && !q.valid) return ($("msg").textContent = `Invalid discount code: ${q.code}.`);
+  $("buy").disabled = true;
+  try {
+    let total = q.total;
+    if (live) {
+      const res = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: cart, code: q.code || null }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      total = data.total_cents;
+    }
+    Object.entries(cart).forEach(([id, n]) => { inventory[id].quantity -= n; delete cart[id]; });
+    delete codes[q.code];
+    $("code").value = "";
+    $("msg").textContent = `Order placed: ${money(total)}.` + (live ? "" : " Demo mode, nothing was charged or sent.");
+  } catch (error) {
+    $("msg").textContent = error.message;
+  }
+  render();
+}
+
+$("code").oninput = render;
+$("buy").onclick = buy;
+render();
+fetch("/api/catalog").then(r => r.ok ? r.json() : Promise.reject()).then(data => {
+  for (const id in data.inventory) Object.assign(inventory[id], data.inventory[id]);
+  live = true;
+  render();
+}).catch(() => {});
+</script>
+</body>
+</html>
